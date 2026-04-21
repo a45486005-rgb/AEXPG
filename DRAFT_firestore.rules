@@ -1,0 +1,52 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() { return request.auth != null; }
+    function isValidId(id) { return id is string && id.size() == 8 && id.matches('^[A-Z0-9]+$'); }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+
+    function isValidTransaction(data) {
+      return data.upiId is string && data.upiId.size() > 0 && data.upiId.size() <= 128
+          && data.amount is number && data.amount > 0 && data.amount < 1000000
+          && data.code is string && data.code.size() == 8
+          && data.status in ['pending', 'paid']
+          && data.createdAt is timestamp
+          && data.updatedAt is timestamp;
+    }
+
+    match /transactions/{transactionCode} {
+      // For get/list we don't use isValidId on list queries generally but for single docs we do.
+      // Since we don't have Auth, we allow read if they have the ID.
+      // We allow list for the "Record Panel" - ideally this should be restricted to admin.
+      allow read, list: if true; 
+
+      allow create: if isValidId(transactionCode) 
+                    && isValidTransaction(incoming())
+                    && incoming().code == transactionCode
+                    && incoming().status == 'pending'
+                    && incoming().createdAt == request.time
+                    && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(transactionCode)
+                    && isValidTransaction(incoming())
+                    && incoming().code == existing().code
+                    && incoming().upiId == existing().upiId
+                    && incoming().amount == existing().amount
+                    && incoming().createdAt == existing().createdAt
+                    && incoming().updatedAt == request.time
+                    && (
+                      // Transition from pending to paid
+                      (existing().status == 'pending' && incoming().status == 'paid' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+                      || (existing().status == 'pending' && incoming().status == 'pending' && incoming().diff(existing()).affectedKeys().hasOnly(['updatedAt']))
+                    );
+    }
+  }
+}

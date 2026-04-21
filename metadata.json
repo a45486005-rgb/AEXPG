@@ -1,0 +1,6 @@
+{
+  "name": "UPI PayLink - Fast Payment Gateway",
+  "description": "Generate shareable UPI payment links with custom amounts, QR codes, and intent support for clients.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

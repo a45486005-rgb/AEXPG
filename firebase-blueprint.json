@@ -1,0 +1,47 @@
+{
+  "entities": {
+    "transaction": {
+      "title": "Transaction",
+      "description": "Represents an individual payment request generated via UPI.",
+      "type": "object",
+      "properties": {
+        "upiId": {
+          "type": "string",
+          "description": "The UPI ID of the payee."
+        },
+        "amount": {
+          "type": "number",
+          "description": "The amount requested in INR."
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional note or reference for the payment."
+        },
+        "code": {
+          "type": "string",
+          "description": "Unique 8-character reference code."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "paid"],
+          "description": "Current status of the payment."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["upiId", "amount", "code", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "transactions/{transactionCode}": {
+      "schema": "transaction",
+      "description": "Collection of payment links. Documents are indexed by their unique reference code."
+    }
+  }
+}
